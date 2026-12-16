@@ -139,33 +139,38 @@ window.loadNBA = async function (onProgress) {
     await Promise.all(want.map(async r => { const a = await safe(get(r.ref)); r.name = a ? a.displayName : r.id; }));
     data.mvp = { n: rows.length, book: (book.provider || {}).name, list: want.map(({ ref, ...r }) => r) };
   }
-  // League rank of each star in every stat, among qualified players (1 = best; for TO, 1 = most).
+  // Every qualified player's season averages, so the page can rank anyone in any stat.
   const RK = { PTS: 'offensive.avgPoints', REB: 'general.avgRebounds', AST: 'offensive.avgAssists', STL: 'defensive.avgSteals',
     BLK: 'defensive.avgBlocks', 'FG%': 'offensive.fieldGoalPct', '3P%': 'offensive.threePointFieldGoalPct',
-    'FT%': 'offensive.freeThrowPct', MIN: 'general.avgMinutes', '3PM': 'offensive.avgThreePointFieldGoalsMade', TO: 'offensive.avgTurnovers' };
-  data.ranks = {};
+    'FT%': 'offensive.freeThrowPct', MIN: 'general.avgMinutes', '3PM': 'offensive.avgThreePointFieldGoalsMade', TO: 'offensive.avgTurnovers',
+    fgm: 'offensive.avgFieldGoalsMade', ftm: 'offensive.avgFreeThrowsMade' };
+  data.pool = [];
   if (byAthlete && byAthlete.athletes) {
     const idx = {}; for (const c of byAthlete.categories || []) idx[c.name] = c.names;
     const val = (a, path) => { const [cat, nm] = path.split('.'); const c = a.categories.find(x => x.name === cat);
       const i = (idx[cat] || []).indexOf(nm); return c && i >= 0 ? parseFloat(c.totals[i]) : NaN; };
-    const n = byAthlete.athletes.length;
-    for (const cfg of Object.values(TEAMS)) {
-      const me = byAthlete.athletes.find(a => a.athlete.id === cfg.star); if (!me) continue;
-      const r = { n };
-      for (const [k, path] of Object.entries(RK)) {
-        const v = val(me, path); if (isNaN(v)) continue;
-        r[k] = 1 + byAthlete.athletes.filter(a => val(a, path) > v).length;
-      }
-      // ESPN's own top-10 lists win where the player appears in them.
-      const LK = { PTS: 'pointsPerGame', REB: 'reboundsPerGame', AST: 'assistsPerGame', STL: 'stealsPerGame', BLK: 'blocksPerGame',
-        '3PM': '3PointsMadePerGame', 'FG%': 'fieldGoalPercentage' };
-      for (const [k, key] of Object.entries(LK)) {
-        const cat = data.leaders.find(c => c.key === key); if (!cat) continue;
-        const hit = cat.list.find(l => l.id === cfg.star);
-        if (hit) r[k] = hit.rank; else if (r[k] <= cat.list.length) r[k] = cat.list.length + 1;
-      }
-      data.ranks[cfg.star] = r;
-    }
+    data.pool = byAthlete.athletes.map(a => {
+      const r = { id: a.athlete.id, n: a.athlete.displayName, t: a.athlete.teamShortName };
+      for (const [k, path] of Object.entries(RK)) r[k] = val(a, path);
+      return r;
+    });
+  }
+  data.ranks = {};
+  for (const cfg of Object.values(TEAMS)) {
+    const r = { n: data.pool.length };
+    for (const k of window.NBA_STATS) { const b = window.nbaBoard(data.pool, k); const me = b.list.find(x => x.id === cfg.star); if (me) r[k] = me.rank; }
+    data.ranks[cfg.star] = r;
   }
   return data;
+};
+
+// Stats that can be ranked, and the NBA's minimums for the percentages (per game, over a full season).
+window.NBA_STATS = ['PTS', 'REB', 'AST', 'STL', 'BLK', 'FG%', '3P%', 'FT%', 'MIN', '3PM', 'TO'];
+window.NBA_MIN = { 'FG%': ['fgm', 300 / 82], '3P%': ['3PM', 82 / 82], 'FT%': ['ftm', 125 / 82] };
+// Sorted board for one stat: highest first, equal values share a place.
+window.nbaBoard = function (pool, k) {
+  const m = window.NBA_MIN[k];
+  const list = pool.filter(p => !isNaN(p[k]) && (!m || p[m[0]] >= m[1])).sort((a, b) => b[k] - a[k]);
+  list.forEach((p, i) => { p = list[i]; list[i] = { ...p, rank: i && p[k] === list[i - 1][k] ? list[i - 1].rank : i + 1 }; });
+  return { list, min: m };
 };
