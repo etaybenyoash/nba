@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111111">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="NBA">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ccircle cx=%2750%27 cy=%2750%27 r=%2746%27 fill=%27%23f28c28%27/%3E%3Cpath d=%27M4 50h92M50 4v92M18 18c18 18 18 46 0 64M82 18c-18 18-18 46 0 64%27 stroke=%27%23111%27 stroke-width=%275%27 fill=%27none%27/%3E%3C/svg%3E">
+<title>מעקב NBA</title>
+<meta name="claude:search" content="A Hebrew NBA tracker for the Lakers and the Trail Blazers, with focus on Luka Doncic and Deni Avdija. Shows each team's last game with box score, recap and highlight links, upcoming games with local times, the two players' season averages and game logs, injuries, conference standings and league leaders. Phone-first, tabbed like a sports scores app.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f2ee,#0f1013);--card:light-dark(#fff,#1a1b20);--ink:light-dark(#121214,#f1f0ec);--mute:light-dark(#5d5d66,#a3a3ad);--line:light-dark(#e3e0d9,#2b2c33);--lal:#552583;--gold:#fdb927;--por:#e03a3e;--win:light-dark(#0d7a3e,#3fd07f);--loss:light-dark(#c0282d,#ff6b6f);--t:var(--lal)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+a{color:inherit}
+.scroll{overflow-x:auto}
+header{background:#111;color:#fff;padding:18px 16px 0}
+header .in,main{max-width:1000px;margin:0 auto}
+h1{font-size:clamp(30px,7vw,44px);line-height:1.05;margin:0;font-weight:800}
+h1 span{color:var(--gold)}
+.upd{font-size:13px;color:#bbb;margin:6px 0 12px}
+nav{display:flex;gap:4px;overflow-x:auto;position:sticky;top:0;z-index:5;background:#111;padding:0 12px;border-bottom:1px solid #000}
+nav a{flex:none;text-decoration:none;color:#ccc;padding:12px 14px;min-height:44px;font-weight:700;border-bottom:3px solid transparent}
+nav a[aria-current]{color:#fff;border-color:var(--gold)}
+nav a:focus-visible,button:focus-visible,.btn:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+main{padding:14px 12px 60px}
+section{margin:0 0 18px}
+h2{font-size:22px;line-height:1.15;margin:26px 4px 10px;font-weight:800}
+h3{font-size:17px;margin:0 0 8px;font-weight:700}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.band{background:var(--t);color:#fff;border-radius:16px;padding:18px 16px;position:relative;overflow:hidden}
+.band.lal{--t:var(--lal)}.band.por{--t:#1d1d1f}
+.band .k{font-size:14px;opacity:.85}
+.score{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin:10px 0 6px;text-align:center}
+.score b{display:block;font-size:clamp(40px,12vw,64px);line-height:1;font-weight:800}
+.score .nm{font-size:15px;font-weight:700}
+.score .vs{font-size:13px;opacity:.8}
+.dim{opacity:.55}
+.res{display:inline-block;font-weight:800;border-radius:6px;padding:1px 8px;font-size:14px}
+.W{background:var(--win);color:#fff}.L{background:var(--loss);color:#fff}
+.band .res.W{background:#fff;color:#0d7a3e}.band .res.L{background:#fff;color:#c0282d}
+.q{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+.q td,.q th{padding:3px 6px;text-align:center;border-top:1px solid #ffffff33}
+.q th{font-weight:500;opacity:.8}
+.recap{margin:12px 0 0;font-size:15px}
+.recap b{display:block;font-size:17px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.btn{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:8px 14px;border-radius:10px;font-weight:700;text-decoration:none;background:var(--gold);color:#111;border:0;font:inherit;font-weight:700;cursor:pointer}
+.btn.ghost{background:transparent;color:inherit;border:2px solid currentColor}
+.star{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.big{display:flex;gap:18px;flex-wrap:wrap}
+.big div{text-align:center}
+.big b{display:block;font-size:34px;line-height:1;font-weight:800}
+.big span{font-size:13px;color:var(--mute)}
+.band .big span{color:#fff;opacity:.8}
+table.t{width:100%;border-collapse:collapse;font-size:14px}
+.t th{font-weight:500;color:var(--mute);text-align:center;padding:6px 5px;border-bottom:1px solid var(--line);white-space:nowrap}
+.t td{text-align:center;padding:7px 5px;border-bottom:1px solid var(--line);white-space:nowrap}
+.t td:first-child,.t th:first-child{text-align:start}
+.t tr.me td{background:color-mix(in srgb,var(--gold) 28%,transparent);font-weight:700}
+.t tr.us td{background:color-mix(in srgb,var(--gold) 18%,transparent);font-weight:700}
+.t tr.cut td{border-bottom:2px dashed var(--mute)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:10px}
+.seg button{font:inherit;font-weight:700;border:0;background:var(--card);color:var(--ink);min-height:40px;padding:6px 14px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.list li:last-child{border:0}
+.list a{text-decoration:none;font-weight:500}
+.list small,.mute{color:var(--mute);font-size:13px}
+.form{display:flex;gap:5px;flex-wrap:wrap}
+.form a{width:34px;height:34px;display:grid;place-items:center;border-radius:8px;font-weight:800;text-decoration:none;color:#fff;font-size:14px}
+.bars{display:flex;align-items:flex-end;gap:3px;height:130px;padding-top:16px;direction:ltr}
+.bars div{flex:1;background:var(--t);border-radius:3px 3px 0 0;position:relative;min-height:2px}
+.bars div.hi{background:var(--gold)}
+.bars div span{position:absolute;top:-16px;left:50%;transform:translateX(-50%);font-size:10px;color:var(--mute)}
+.axis{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);direction:ltr;margin-top:4px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+.stats div{background:color-mix(in srgb,var(--ink) 5%,transparent);border-radius:10px;padding:8px;text-align:center}
+.stats b{display:block;font-size:20px}
+.stats span{font-size:12px;color:var(--mute)}
+.stats i{display:block;font-style:normal;font-size:11px;color:var(--mute)}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:color-mix(in srgb,var(--gold) 35%,transparent)}
+.inj .Out{color:var(--loss);font-weight:700}
+.lead{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+.lead ol{margin:0;padding:0;list-style:none}
+.lead li{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid var(--line);font-size:15px}
+.lead li.me{font-weight:800;color:light-dark(var(--lal),var(--gold))}
+.ltr{direction:ltr;unicode-bidi:isolate}
+.cd{font-size:13px;font-weight:700;color:light-dark(#7a5400,var(--gold))}
+.rf{font:inherit;font-size:13px;font-weight:700;background:var(--gold);color:#111;border:0;border-radius:8px;padding:6px 12px;margin-inline-start:6px;min-height:32px;cursor:pointer}
+.err{padding:30px;text-align:center}
+@media(prefers-reduced-motion:no-preference){.card,.band{animation:in .3s ease both}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+</style>
+</head>
+<body>
+<header><div class="in"><h1>המעקב שלי <span>NBA</span></h1><div class="upd" id="upd">מעדכן נתונים מ־ESPN…</div></div></header>
+<nav id="nav" aria-label="תצוגות">
+<a href="#home">סקירה</a><a href="#lakers">לייקרס · לוקה</a><a href="#blazers">בלייזרס · דני</a><a href="#league">טבלה ומובילים</a>
+</nav>
+<main id="app"><p class="err">טוען…</p></main>
+<script src="live.js"></script>
+<script>
+{
+const TEAM={LAL:{hash:'lakers',star:'3945274',cls:'lal',he:'לייקרס'},POR:{hash:'blazers',star:'4683021',cls:'por',he:'בלייזרס'}};
+const HE={LAL:'לייקרס',POR:'בלייזרס',GS:'ווריורס',LAC:'קליפרס',UTAH:'יוטה',NO:'ניו אורלינס',MIN:'מינסוטה',DEN:'דנבר',IND:'אינדיאנה',CHA:'שארלוט',BKN:'ברוקלין',ATL:'אטלנטה',DAL:'דאלאס',OKC:'אוקלהומה',PHX:'פיניקס',SA:'סן אנטוניו',HOU:'יוסטון',MEM:'ממפיס',SAC:'סקרמנטו',NY:'ניו יורק',BOS:'בוסטון',MIA:'מיאמי',ORL:'אורלנדו',CHI:'שיקגו',CLE:'קליבלנד',DET:'דטרויט',MIL:'מילווקי',TOR:'טורונטו',PHI:'פילדלפיה',WSH:'וושינגטון'};
+const he=a=>HE[a]||a;
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TZ='Asia/Jerusalem';
+const fmt=(d,o)=>new Intl.DateTimeFormat('he-IL',{timeZone:TZ,...o}).format(new Date(d));
+const day=d=>fmt(d,{weekday:'long',day:'numeric',month:'numeric'});
+const time=d=>fmt(d,{hour:'2-digit',minute:'2-digit'});
+const usDate=d=>new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',month:'long',day:'numeric',year:'numeric'}).format(new Date(d));
+function until(d){let m=Math.round((new Date(d)-Date.now())/60000);if(m<0)return 'מתחיל עכשיו';const h=Math.floor(m/60),dd=Math.floor(h/24);if(dd>=1)return `בעוד ${dd} ימים ו־${h%24} שעות`;if(h>=1)return `בעוד ${h} שעות ו־${m%60} דק׳`;return `בעוד ${m} דקות`}
+function ago(d){const h=(Date.now()-new Date(d))/36e5;return h<1?'לפני פחות משעה':h<24?`לפני ${Math.round(h)} שעות`:`לפני ${Math.round(h/24)} ימים`}
+let D=null,conf='מערב',boxSide={};
+
+const us=(g,ab)=>g.sides.find(s=>s.abbr===ab),them=(g,ab)=>g.sides.find(s=>s.abbr!==ab);
+const won=(g,ab)=>+us(g,ab).score>+them(g,ab).score;
+const at=(g,ab)=>us(g,ab).home?'נגד':'ב';
+const yt=(g)=>{const a=g.sides.find(s=>!s.home),h=g.sides.find(s=>s.home);return 'https://www.youtube.com/results?search_query='+encodeURIComponent(`${a.name} vs ${h.name} full game highlights ${usDate(g.date)}`)};
+
+function scoreBlock(g,ab){
+  const a=us(g,ab),b=them(g,ab),w=won(g,ab);
+  return `<div class="score"><div><b>${esc(a.score)}</b><span class="nm">${esc(he(a.abbr))}</span></div>
+  <div class="vs"><span class="res ${w?'W':'L'}">${w?'ניצחון':'הפסד'}</span><br>${a.home?'בבית':'בחוץ'}</div>
+  <div class="${w?'dim':''}"><b>${esc(b.score)}</b><span class="nm">${esc(he(b.abbr))}</span></div></div>`;
+}
+function starLine(ab){
+  const det=D.teams[ab].detail,pid=TEAM[ab].star;if(!det)return '';
+  const side=det.box.find(x=>x.abbr===ab);const r=side&&side.rows.find(x=>x.id===pid);
+  const P=D.players[pid];
+  const inj=(D.teams[ab].injuries||[]).find(i=>i.name&&r===undefined&&P.he&&i.name.split(' ').pop()===(pid==='3945274'?'Doncic':'Avdija'));
+  if(!r)return `<p style="font-size:17px;margin:0"><b>לא שיחק</b>${inj?` · פציעה: <span class="ltr">${esc(inj.detail||'')}</span> (${esc(inj.status==='Out'?'בחוץ':'ספק')}${inj.ret?', חזרה משוערת '+esc(fmt(inj.ret,{day:'numeric',month:'numeric'})):''})`:''}</p>`;
+  if(r.dnp)return `<p><b>${esc(P.he)}</b> לא שיחק <span class="mute">(${esc(r.dnp)})</span></p>`;
+  const s=r.s;
+  return `<div class="big">${[['PTS','נק׳'],['REB','ריב׳'],['AST','אס׳']].map(([k,l])=>`<div><b>${esc(s[k])}</b><span>${l}</span></div>`).join('')}
+  <div><b class="ltr" style="font-size:22px;margin-top:8px">${esc(s.FG)}</b><span>מהשדה</span></div><div><b class="ltr" style="font-size:22px;margin-top:8px">${esc(s['3PT'])}</b><span>לשלוש</span></div><div><b class="ltr" style="font-size:22px;margin-top:8px">${esc(s['+/-'])}</b><span>+/-</span></div></div>`;
+}
+function nextRow(g,ab,first){
+  const o=them(g,ab);
+  return `<li><div><b>${at(g,ab)}${at(g,ab)==='ב'?esc(he(o.abbr)):' '+esc(he(o.abbr))}</b>${g.note?` <span class="tag">${esc(g.note)}</span>`:''}<br><small>${esc(day(g.date))} · ${esc(time(g.date))}${g.tv.length?' · '+esc(g.tv.slice(0,2).join(', ')):''}</small></div>${first?`<span class="cd">${esc(until(g.date))}</span>`:''}</li>`;
+}
+function seasonStats(pid){
+  const P=D.players[pid],s=P.season||{},c=P.career||{};
+  const k=[['MIN','דקות'],['FG%','% שדה'],['3P%','% שלוש'],['FT%','% עונשין'],['STL','חטיפות'],['BLK','חסימות'],['TO','איבודים'],['GP','משחקים']];
+  return `<div class="big">${[['PTS','נקודות'],['REB','ריבאונדים'],['AST','אסיסטים']].map(([a,l])=>`<div><b>${esc(s[a]??'–')}</b><span>${l} למשחק</span></div>`).join('')}</div>
+  <div class="stats">${k.map(([a,l])=>`<div><b>${esc(s[a]??'–')}</b><span>${l}</span><i>קריירה ${esc(c[a]??'–')}</i></div>`).join('')}</div>`;
+}
+function ranks(pid){
+  const out=[];for(const c of D.leaders||[]){const r=c.list.find(x=>x.id===pid);if(r)out.push(`<span class="tag">מקום ${r.rank} בליגה ב${esc(c.he)}</span>`)}
+  return out.length?`<div class="btns" style="margin-top:10px">${out.join('')}</div>`:'';
+}
+
+function home(){
+  return `<div class="grid">${Object.keys(TEAM).map(ab=>{
+    const T=D.teams[ab],g=T.last,n=T.next[0],P=D.players[TEAM[ab].star];
+    return `<section class="band ${TEAM[ab].cls}"><div class="k">${esc(T.he)} · ${esc(T.record||'')} · משחק אחרון, ${g?esc(day(g.date)):''}</div>
+    ${T.live?`<p><span class="tag">משחק חי: ${T.live.sides.map(x=>esc(he(x.abbr))+' '+esc(x.score)).join(' – ')} · ${esc(T.live.status)}</span></p>`:''}
+    ${g?scoreBlock(g,ab):'<p>אין משחק אחרון</p>'}
+    <h3 style="margin-top:12px">${esc(P.he)} במשחק</h3>${starLine(ab)}
+    ${n?`<p style="margin:14px 0 0"><b>הבא:</b> ${at(n,ab)}${at(n,ab)==='ב'?'':' '}${esc(he(them(n,ab).abbr))}, ${esc(day(n.date))} ${esc(time(n.date))} <span class="cd" style="color:var(--gold)">${esc(until(n.date))}</span></p>`:''}
+    <div class="btns"><a class="btn" href="${esc(yt(g))}" target="_blank" rel="noopener">תקציר ביוטיוב</a><a class="btn ghost" href="#${TEAM[ab].hash}">כל הפרטים</a></div></section>`}).join('')}</div>
+  <h2>לוקה ודני העונה</h2>
+  <div class="grid">${Object.keys(TEAM).map(ab=>{const pid=TEAM[ab].star;return `<section class="card" style="--t:${ab==='LAL'?'var(--lal)':'var(--por)'}"><h3>${esc(D.players[pid].he)} <span class="mute">· ${esc(TEAM[ab].he)}</span></h3>${seasonStats(pid)}${ranks(pid)}</section>`}).join('')}</div>
+  <h2>איפה הם בטבלה</h2>
+  <section class="card">${miniStand()}</section>`;
+}
+function miniStand(){
+  const w=(D.standings||[]).find(c=>c.name==='מערב');if(!w)return '<p class="mute">אין נתוני טבלה</p>';
+  return `<div class="scroll"><table class="t"><thead><tr><th>קבוצה</th><th>מקום</th><th>מאזן</th><th>פער</th><th>רצף</th><th>10 אחרונים</th></tr></thead><tbody>${w.rows.filter(r=>TEAM[r.abbr]).map(r=>`<tr class="us"><td>${esc(he(r.abbr))}</td><td>${r.seed} במערב</td><td class="ltr">${esc(r.w)}-${esc(r.l)}</td><td>${esc(r.gb)}</td><td class="ltr">${esc(r.strk)}</td><td class="ltr">${esc(r.l10)}</td></tr>`).join('')}</tbody></table></div>`;
+}
+
+function boxTable(det,abbr,pid){
+  const side=det.box.find(x=>x.abbr===abbr);if(!side)return '';
+  const cols=['MIN','PTS','REB','AST','FG','3PT','FT','STL','BLK','TO','+/-'];
+  return `<div class="scroll"><table class="t"><thead><tr><th>שחקן</th>${cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${side.rows.map(r=>r.dnp?`<tr class="${r.id===pid?'me':''}"><td>${esc(r.name)}</td><td colspan="${cols.length}" class="mute" style="text-align:start">${esc(r.dnp)}</td></tr>`:`<tr class="${r.id===pid?'me':''}"><td>${esc(r.name)}${r.starter?'':' <small class="mute">ספסל</small>'}</td>${cols.map(c=>`<td class="ltr">${esc(r.s[c])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+function team(ab){
+  const T=D.teams[ab],g=T.last,det=T.detail||{box:[],videos:[],quarters:[]},pid=TEAM[ab].star,P=D.players[pid];
+  const opp=g&&them(g,ab).abbr;const bs=boxSide[ab]||ab;
+  const log=(P.log||[]);const mx=Math.max(10,...log.map(x=>+x.s.PTS||0));const avg=log.length?(log.reduce((a,x)=>a+(+x.s.PTS||0),0)/log.length):0;
+  return `${T.live?`<section class="card"><b>🔴 משחק חי:</b> ${T.live.sides.map(s=>esc(he(s.abbr))+' '+esc(s.score)).join(' – ')} · ${esc(T.live.status)}</section>`:''}
+  <section class="band ${TEAM[ab].cls}"><div class="k">משחק אחרון · ${esc(day(g.date))}${g.note?' · '+esc(g.note):''}</div>${scoreBlock(g,ab)}
+  ${det.quarters.length?`<div class="scroll"><table class="q"><tr><th></th>${det.quarters[0].q.map((_,i)=>`<th>${i<4?'רבע '+(i+1):'הארכה'}</th>`).join('')}</tr>${det.quarters.map(x=>`<tr><td>${esc(he(x.abbr))}</td>${x.q.map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</table></div>`:''}
+  ${det.recap?`<p class="recap ltr" dir="ltr"><b>${esc(det.recap.t)}</b>${esc(det.recap.d)}</p>`:''}
+  <div class="btns"><a class="btn" href="${esc(yt(g))}" target="_blank" rel="noopener">▶ תקציר מלא ביוטיוב</a>${det.link?`<a class="btn ghost" href="${esc(det.link)}" target="_blank" rel="noopener">עמוד המשחק ב־ESPN</a>`:''}</div></section>
+  <h2>${esc(P.he)} במשחק האחרון</h2><section class="card">${starLine(ab)}</section>
+  <h2>סטטיסטיקה מהמשחק</h2><section class="card"><div class="seg" role="group">${[ab,opp].map(x=>`<button data-box="${esc(ab)}:${esc(x)}" aria-pressed="${bs===x}">${esc(he(x))}</button>`).join('')}</div>${boxTable(det,bs,pid)}</section>
+  ${det.videos.length?`<h2>קליפים מהמשחק</h2><section class="card"><ul class="list">${det.videos.slice(0,8).map(v=>`<li><a href="${esc(v.u)}" target="_blank" rel="noopener" class="ltr">▶ ${esc(v.t)}</a><small>${v.d?esc(v.d)+' שנ׳':''}</small></li>`).join('')}</ul></section>`:''}
+  <h2>המשחקים הבאים</h2><section class="card"><ul class="list">${T.next.map((n,i)=>nextRow(n,ab,i===0)).join('')||'<li>אין משחקים מתוכננים</li>'}</ul><p class="mute" style="margin:8px 0 0">שעון ישראל</p></section>
+  <h2>כושר: 10 משחקים אחרונים</h2><section class="card"><div class="form">${T.form.map(f=>{const w=won(f,ab);return `<a class="${w?'W':'L'}" href="https://www.espn.com/nba/game/_/gameId/${esc(f.id)}" target="_blank" rel="noopener" title="${esc(he(them(f,ab).abbr))} ${esc(us(f,ab).score)}-${esc(them(f,ab).score)}">${w?'נ':'ה'}</a>`}).join('')}</div>
+  <p class="mute" style="margin:8px 0 0">${esc(T.record||'')} · ${esc(T.standing||'')}. ישן ← חדש</p></section>
+  <h2>${esc(P.he)}: העונה</h2><section class="card" style="--t:${ab==='LAL'?'var(--lal)':'var(--por)'}">${seasonStats(pid)}${ranks(pid)}
+  ${log.length?`<h3 style="margin-top:18px">נקודות בכל משחק העונה</h3><div class="bars">${log.map(x=>`<div class="${+x.s.PTS>=30?'hi':''}" style="height:${(+x.s.PTS||0)/mx*100}%" title="${esc(x.opp)} ${esc(x.s.PTS)}"><span>${esc(x.s.PTS)}</span></div>`).join('')}</div><div class="axis"><span>${esc(fmt(log[0].date,{day:'numeric',month:'numeric'}))}</span><span>ממוצע ${avg.toFixed(1)}</span><span>${esc(fmt(log[log.length-1].date,{day:'numeric',month:'numeric'}))}</span></div>`:''}
+  <h3 style="margin-top:18px">5 משחקים אחרונים</h3><div class="scroll"><table class="t"><thead><tr><th>משחק</th><th>תוצאה</th><th>MIN</th><th>PTS</th><th>REB</th><th>AST</th><th>FG</th><th>3PT</th></tr></thead><tbody>${log.slice(-5).reverse().map(x=>`<tr><td>${esc(fmt(x.date,{day:'numeric',month:'numeric'}))} ${x.at==='@'?'ב':'נגד '}${esc(he(x.opp))}</td><td><span class="res ${esc(x.res)}">${esc(x.res==='W'?'נ':'ה')}</span> <span class="ltr">${esc(x.score)}</span></td>${['MIN','PTS','REB','AST','FG','3PT'].map(c=>`<td class="ltr">${esc(x.s[c])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+  ${(P.news||[]).length?`<h3 style="margin-top:18px">חדשות</h3><ul class="list">${P.news.map(n=>`<li><a href="${esc(n.u)}" target="_blank" rel="noopener" class="ltr">${esc(n.t)}</a></li>`).join('')}</ul>`:''}</section>
+  <h2>פציעות</h2><section class="card inj">${T.injuries.length?`<ul class="list">${T.injuries.map(i=>`<li><div><b>${esc(i.name)}</b><br><small>${esc(i.detail||'')}${i.ret?' · חזרה משוערת '+esc(fmt(i.ret,{day:'numeric',month:'numeric'})):''}</small></div><span class="${esc((i.status||'').split(' ')[0])}">${esc(i.status==='Out'?'בחוץ':i.status==='Day-To-Day'?'ספק':i.status)}</span></li>`).join('')}</ul>`:'<p class="mute">אין פציעות מדווחות</p>'}</section>`;
+}
+function league(){
+  const c=(D.standings||[]).find(x=>x.name===conf)||{rows:[]};
+  return `<h2>טבלה</h2><section class="card"><div class="seg" role="group">${['מערב','מזרח'].map(n=>`<button data-conf="${n}" aria-pressed="${n===conf}">${n}</button>`).join('')}</div>
+  <div class="scroll"><table class="t"><thead><tr><th>#</th><th>קבוצה</th><th>נ</th><th>ה</th><th>%</th><th>פער</th><th>רצף</th><th>10 אחר׳</th><th>הפרש</th></tr></thead><tbody>${c.rows.map(r=>`<tr class="${TEAM[r.abbr]?'us':''} ${r.seed===6||r.seed===10?'cut':''}"><td>${r.seed}</td><td>${esc(he(r.abbr))}</td><td>${esc(r.w)}</td><td>${esc(r.l)}</td><td class="ltr">${esc(r.pct)}</td><td>${esc(r.gb)}</td><td class="ltr">${esc(r.strk)}</td><td class="ltr">${esc(r.l10)}</td><td class="ltr">${esc(r.diff)}</td></tr>`).join('')}</tbody></table></div>
+  <p class="mute" style="margin:8px 0 0">1–6 ישירות לפלייאוף · 7–10 פליי־אין (הקווים המקווקווים)</p></section>
+  <h2>מובילי הליגה</h2><div class="lead">${(D.leaders||[]).map(cat=>`<section class="card"><h3>${esc(cat.he)}</h3><ol>${cat.list.slice(0,5).map(l=>`<li class="${l.id===TEAM.LAL.star||l.id===TEAM.POR.star?'me':''}"><span>${l.rank}. ${esc(l.name)} <small class="mute">${esc(l.team)}</small></span><b class="ltr">${esc(l.v)}</b></li>`).join('')}${[TEAM.LAL.star,TEAM.POR.star].map(id=>{const l=cat.list.find(x=>x.id===id);return l&&l.rank>5?`<li class="me"><span>${l.rank}. ${esc(l.name)}</span><b class="ltr">${esc(l.v)}</b></li>`:''}).join('')}</ol></section>`).join('')||'<p class="mute">אין נתונים כרגע</p>'}</div>`;
+}
+
+const app=document.getElementById('app');
+function render(){
+  if(!D)return;
+  const h=(location.hash||'#home').slice(1);
+  document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+h));
+  try{
+    app.innerHTML=h==='lakers'?team('LAL'):h==='blazers'?team('POR'):h==='league'?league():home();
+  }catch(e){app.innerHTML=`<p class="err">משהו השתבש בהצגה: ${esc(e.message)}</p>`}
+}
+app.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.conf){conf=b.dataset.conf;render()}
+  if(b.dataset.box){const [t,s]=b.dataset.box.split(':');boxSide[t]=s;render()}
+});
+addEventListener('hashchange',()=>{render();scrollTo(0,0)});
+const upd=document.getElementById('upd');let busy=false,timer=null;
+async function load(){
+  if(busy)return;busy=true;upd.textContent='מעדכן נתונים מ־ESPN…';
+  try{
+    D=await loadNBA((d,t)=>{upd.textContent=`מעדכן נתונים מ־ESPN… ${d}/${t}`});
+    const anyLive=Object.values(D.teams).some(t=>t.live);
+    upd.innerHTML=`${anyLive?'<b style="color:#ff6b6f">● משחק חי</b> · ':''}עודכן ${esc(fmt(D.updated,{hour:'2-digit',minute:'2-digit'}))} · נתונים חיים מ־ESPN <button id="rf" class="rf">רענון</button>`;
+    render();
+    clearTimeout(timer);if(anyLive)timer=setTimeout(load,90000);
+  }catch(e){app.innerHTML=`<p class="err">לא הצלחתי לטעון את הנתונים (${esc(e.message)}).</p>`;upd.innerHTML='<button id="rf" class="rf">נסה שוב</button>'}
+  busy=false;
+}
+upd.addEventListener('click',e=>{if(e.target.id==='rf')load()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&D&&Date.now()-new Date(D.updated)>5*60000)load()});
+load();
+}
+</script>
+</body>
+</html>
