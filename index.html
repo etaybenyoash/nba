@@ -85,6 +85,7 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}
 .stats div{background:color-mix(in srgb,var(--ink) 5%,transparent);border-radius:10px;padding:8px;text-align:center}
 .stats b{display:block;font-size:20px}
 .stats span{font-size:12px;color:var(--mute)}
+.rk{display:block;font-style:normal;font-size:12px;font-weight:700;color:light-dark(var(--lal),var(--gold))}.big .rk{margin-top:4px}.rk.top{background:var(--gold);color:#111;border-radius:99px;padding:0 6px;display:inline-block}
 .stats i{display:block;font-style:normal;font-size:11px;color:var(--mute)}
 .tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:color-mix(in srgb,var(--gold) 35%,transparent)}
 .inj .Out{color:var(--loss);font-weight:700}
@@ -105,7 +106,7 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}
 <a href="#home">סקירה</a><a href="#lakers">לייקרס · לוקה</a><a href="#blazers">בלייזרס · דני</a><a href="#league">טבלה ומובילים</a>
 </nav>
 <main id="app"><p class="err">טוען…</p></main>
-<script src="live.js?v=3"></script>
+<script src="live.js?v=4"></script>
 <script>
 {
 const TEAM={LAL:{hash:'lakers',star:'3945274',cls:'lal',he:'לייקרס'},POR:{hash:'blazers',star:'4683021',cls:'por',he:'בלייזרס'}};
@@ -152,10 +153,12 @@ function nextRow(g,ab,first){
   return `<li><div><b>${at(g,ab)}${at(g,ab)==='ב'?esc(he(o.abbr)):' '+esc(he(o.abbr))}</b>${g.note?` <span class="tag">${esc(g.note)}</span>`:''}<br><small>${esc(day(g.date))} · ${esc(time(g.date))}${g.tv.length?' · '+esc(g.tv.slice(0,2).join(', ')):''}</small></div>${first?`<span class="cd">${esc(until(g.date))}</span>`:''}</li>`;
 }
 function seasonStats(pid){
-  const P=D.players[pid],s=P.season||{},c=P.career||{};
+  const P=D.players[pid],s=P.season||{},c=P.career||{},R=(D.ranks||{})[pid]||{};
+  const rk=k=>R[k]?`<em class="rk${R[k]<=10&&k!=='TO'?' top':''}">מקום ${R[k]}</em>`:'';
   const k=[['MIN','דקות'],['FG%','% שדה'],['3P%','% שלוש'],['FT%','% עונשין'],['STL','חטיפות'],['BLK','חסימות'],['TO','איבודים'],['GP','משחקים']];
-  return `<div class="big">${[['PTS','נקודות'],['REB','ריבאונדים'],['AST','אסיסטים']].map(([a,l])=>`<div><b>${esc(s[a]??'–')}</b><span>${l} למשחק</span></div>`).join('')}</div>
-  <div class="stats">${k.map(([a,l])=>`<div><b>${esc(s[a]??'–')}</b><span>${l}</span><i>קריירה ${esc(c[a]??'–')}</i></div>`).join('')}</div>`;
+  return `<div class="big">${[['PTS','נקודות'],['REB','ריבאונדים'],['AST','אסיסטים']].map(([a,l])=>`<div><b>${esc(s[a]??'–')}</b><span>${l} למשחק</span>${rk(a)}</div>`).join('')}</div>
+  <div class="stats">${k.map(([a,l])=>`<div><b>${esc(s[a]??'–')}</b><span>${l}</span>${rk(a)}<i>קריירה ${esc(c[a]??'–')}</i></div>`).join('')}</div>
+  ${R.n?`<p class="mute" style="margin:8px 0 0">מקום בליגה מתוך ${R.n} השחקנים שעומדים בסף המשחקים${R['3PM']?` · שלשות למשחק: מקום ${R['3PM']}`:''}. באיבודים, מקום 1 = הכי הרבה איבודים.</p>`:''}`;
 }
 function ranks(pid){
   const out=[];for(const c of D.leaders||[]){const r=c.list.find(x=>x.id===pid);if(r)out.push(`<span class="tag">מקום ${r.rank} בליגה ב${esc(c.he)}</span>`)}
@@ -171,7 +174,7 @@ function home(){
     ${n?`<p style="margin:14px 0 0"><b>הבא:</b> ${at(n,ab)}${at(n,ab)==='ב'?'':' '}${esc(he(them(n,ab).abbr))}, ${esc(day(n.date))} ${esc(time(n.date))} <span class="cd" style="color:var(--gold)">${esc(until(n.date))}</span></p>`:''}
     <div class="btns">${live?`<a class="btn" href="https://www.espn.com/nba/game/_/gameId/${esc(g.id)}" target="_blank" rel="noopener">מעקב חי ב־ESPN</a>`:`<a class="btn" href="${esc(yt(g))}" target="_blank" rel="noopener">תקציר ביוטיוב</a>`}<a class="btn ghost" href="#${TEAM[ab].hash}">כל הפרטים</a></div></section>`}).join('')}</div>
   <h2>לוקה ודני העונה</h2>
-  <div class="grid">${Object.keys(TEAM).map(ab=>{const pid=TEAM[ab].star;return `<section class="card" style="--t:${ab==='LAL'?'var(--lal)':'var(--por)'}"><h3>${esc(D.players[pid].he)} <span class="mute">· ${esc(TEAM[ab].he)}</span></h3>${seasonStats(pid)}${ranks(pid)}</section>`}).join('')}</div>
+  <div class="grid">${Object.keys(TEAM).map(ab=>{const pid=TEAM[ab].star;return `<section class="card" style="--t:${ab==='LAL'?'var(--lal)':'var(--por)'}"><h3>${esc(D.players[pid].he)} <span class="mute">· ${esc(TEAM[ab].he)}</span></h3>${seasonStats(pid)}</section>`}).join('')}</div>
   <h2>איפה הם בטבלה</h2>
   <section class="card">${miniStand()}</section>`;
 }
@@ -201,7 +204,7 @@ function team(ab){
   <h2>המשחקים הבאים</h2><section class="card"><ul class="list">${T.next.map((n,i)=>nextRow(n,ab,i===0)).join('')||'<li>אין משחקים מתוכננים</li>'}</ul><p class="mute" style="margin:8px 0 0">שעון ישראל</p></section>
   <h2>כושר: 10 משחקים אחרונים</h2><section class="card"><div class="form">${T.form.map(f=>{const w=won(f,ab);return `<a class="${w?'W':'L'}" href="https://www.espn.com/nba/game/_/gameId/${esc(f.id)}" target="_blank" rel="noopener" title="${esc(he(them(f,ab).abbr))} ${esc(us(f,ab).score)}-${esc(them(f,ab).score)}">${w?'נ':'ה'}</a>`}).join('')}</div>
   <p class="mute" style="margin:8px 0 0">${esc(T.record||'')} · ${esc(T.standing||'')}. ישן ← חדש</p></section>
-  <h2>${esc(P.he)}: העונה</h2><section class="card" style="--t:${ab==='LAL'?'var(--lal)':'var(--por)'}">${seasonStats(pid)}${ranks(pid)}
+  <h2>${esc(P.he)}: העונה</h2><section class="card" style="--t:${ab==='LAL'?'var(--lal)':'var(--por)'}">${seasonStats(pid)}
   ${log.length?`<h3 style="margin-top:18px">נקודות בכל משחק העונה</h3><div class="bars">${log.map(x=>`<div class="${+x.s.PTS>=30?'hi':''}" style="height:${(+x.s.PTS||0)/mx*100}%" title="${esc(x.opp)} ${esc(x.s.PTS)}"><span>${esc(x.s.PTS)}</span></div>`).join('')}</div><div class="axis"><span>${esc(fmt(log[0].date,{day:'numeric',month:'numeric'}))}</span><span>ממוצע ${avg.toFixed(1)}</span><span>${esc(fmt(log[log.length-1].date,{day:'numeric',month:'numeric'}))}</span></div>`:''}
   <h3 style="margin-top:18px">5 משחקים אחרונים</h3><div class="scroll"><table class="t"><thead><tr><th>משחק</th><th>תוצאה</th><th>MIN</th><th>PTS</th><th>REB</th><th>AST</th><th>FG</th><th>3PT</th></tr></thead><tbody>${log.slice(-5).reverse().map(x=>`<tr><td>${esc(fmt(x.date,{day:'numeric',month:'numeric'}))} ${x.at==='@'?'ב':'נגד '}${esc(he(x.opp))}</td><td><span class="res ${esc(x.res)}">${esc(x.res==='W'?'נ':'ה')}</span> <span class="ltr">${esc(x.score)}</span></td>${['MIN','PTS','REB','AST','FG','3PT'].map(c=>`<td class="ltr">${esc(x.s[c])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
   ${(P.news||[]).length?`<h3 style="margin-top:18px">חדשות</h3><ul class="list">${P.news.map(n=>`<li><a href="${esc(n.u)}" target="_blank" rel="noopener" class="ltr">${esc(n.t)}</a></li>`).join('')}</ul>`:''}</section>

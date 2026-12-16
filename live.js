@@ -31,11 +31,12 @@ window.loadNBA = async function (onProgress) {
   const ymd = d => d.getUTCFullYear() + String(d.getUTCMonth() + 1).padStart(2, '0') + String(d.getUTCDate()).padStart(2, '0');
   const days = []; for (let i = -WINDOW; i <= WINDOW; i++) days.push(ymd(new Date(Date.now() + i * 864e5)));
 
-  const [boards, scheds, standingsRaw, leadersRaw, players] = await Promise.all([
+  const [boards, scheds, standingsRaw, leadersRaw, byAthlete, players] = await Promise.all([
     Promise.all(days.map(d => safe(get(`${S}/scoreboard?dates=${d}`), {}))),
     Promise.all(Object.values(TEAMS).map(t => safe(get(`${S}/teams/${t.slug}/schedule`), {}))),
     safe(get('https://site.api.espn.com/apis/v2/sports/basketball/nba/standings')),
     safe(get('https://site.api.espn.com/apis/site/v3/sports/basketball/nba/leaders')),
+    safe(get(`${W}/statistics/byathlete?isqualified=true&limit=1000&sort=offensive.avgPoints%3Adesc&seasontype=2`)),
     Promise.all(Object.values(TEAMS).map(t => safe(player(t.star), {}))),
   ]);
 
@@ -124,5 +125,33 @@ window.loadNBA = async function (onProgress) {
   data.leaders = CATS.filter(([k]) => cats[k]).map(([k, he]) => ({ key: k, he,
     list: cats[k].leaders.map((l, i) => ({ rank: i + 1, name: l.athlete.displayName, id: l.athlete.id,
       team: (l.team || l.athlete.team || {}).abbreviation, v: l.displayValue })) }));
+  // League rank of each star in every stat, among qualified players (1 = best; for TO, 1 = most).
+  const RK = { PTS: 'offensive.avgPoints', REB: 'general.avgRebounds', AST: 'offensive.avgAssists', STL: 'defensive.avgSteals',
+    BLK: 'defensive.avgBlocks', 'FG%': 'offensive.fieldGoalPct', '3P%': 'offensive.threePointFieldGoalPct',
+    'FT%': 'offensive.freeThrowPct', MIN: 'general.avgMinutes', '3PM': 'offensive.avgThreePointFieldGoalsMade', TO: 'offensive.avgTurnovers' };
+  data.ranks = {};
+  if (byAthlete && byAthlete.athletes) {
+    const idx = {}; for (const c of byAthlete.categories || []) idx[c.name] = c.names;
+    const val = (a, path) => { const [cat, nm] = path.split('.'); const c = a.categories.find(x => x.name === cat);
+      const i = (idx[cat] || []).indexOf(nm); return c && i >= 0 ? parseFloat(c.totals[i]) : NaN; };
+    const n = byAthlete.athletes.length;
+    for (const cfg of Object.values(TEAMS)) {
+      const me = byAthlete.athletes.find(a => a.athlete.id === cfg.star); if (!me) continue;
+      const r = { n };
+      for (const [k, path] of Object.entries(RK)) {
+        const v = val(me, path); if (isNaN(v)) continue;
+        r[k] = 1 + byAthlete.athletes.filter(a => val(a, path) > v).length;
+      }
+      // ESPN's own top-10 lists win where the player appears in them.
+      const LK = { PTS: 'pointsPerGame', REB: 'reboundsPerGame', AST: 'assistsPerGame', STL: 'stealsPerGame', BLK: 'blocksPerGame',
+        '3PM': '3PointsMadePerGame', 'FG%': 'fieldGoalPercentage' };
+      for (const [k, key] of Object.entries(LK)) {
+        const cat = data.leaders.find(c => c.key === key); if (!cat) continue;
+        const hit = cat.list.find(l => l.id === cfg.star);
+        if (hit) r[k] = hit.rank; else if (r[k] <= cat.list.length) r[k] = cat.list.length + 1;
+      }
+      data.ranks[cfg.star] = r;
+    }
+  }
   return data;
 };
