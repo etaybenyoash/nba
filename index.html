@@ -6,7 +6,9 @@
 <meta name="theme-color" content="#111111">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="NBA">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ccircle cx=%2750%27 cy=%2750%27 r=%2746%27 fill=%27%23f28c28%27/%3E%3Cpath d=%27M4 50h92M50 4v92M18 18c18 18 18 46 0 64M82 18c-18 18-18 46 0 64%27 stroke=%27%23111%27 stroke-width=%275%27 fill=%27none%27/%3E%3C/svg%3E">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
 <title>מעקב NBA</title>
 <meta name="claude:search" content="A Hebrew NBA tracker for the Lakers and the Trail Blazers, with focus on Luka Doncic and Deni Avdija. Shows each team's last game with box score, recap and highlight links, upcoming games with local times, the two players' season averages and game logs, injuries, conference standings and league leaders. Phone-first, tabbed like a sports scores app.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -99,17 +101,18 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}
 .ltr{direction:ltr;unicode-bidi:isolate}
 .cd{font-size:13px;font-weight:700;color:light-dark(#7a5400,var(--gold))}
 .rf{font:inherit;font-size:13px;font-weight:700;background:var(--gold);color:#111;border:0;border-radius:8px;padding:6px 12px;margin-inline-start:6px;min-height:32px;cursor:pointer}
+.inst{float:inline-end;margin-top:6px}
 .err{padding:30px;text-align:center}
 @media(prefers-reduced-motion:no-preference){.card,.band{animation:in .3s ease both}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
 </style>
 </head>
 <body>
-<header><div class="in"><h1>המעקב שלי <span>NBA</span></h1><div class="upd" id="upd">מעדכן נתונים מ־ESPN…</div></div></header>
+<header><div class="in"><h1>המעקב שלי <span>NBA</span></h1><button id="inst" class="rf inst" hidden>התקנת האפליקציה</button><p id="ios" class="upd" hidden>להתקנה באייפון: כפתור השיתוף ← "הוספה למסך הבית"</p><div class="upd" id="upd">מעדכן נתונים מ־ESPN…</div></div></header>
 <nav id="nav" aria-label="תצוגות">
 <a href="#home">סקירה</a><a href="#lakers">לייקרס · לוקה</a><a href="#blazers">בלייזרס · דני</a><a href="#league">טבלה ומובילים</a>
 </nav>
 <main id="app"><p class="err">טוען…</p></main>
-<script src="live.js?v=5"></script>
+<script src="live.js?v=6"></script>
 <script>
 {
 const TEAM={LAL:{hash:'lakers',star:'3945274',cls:'lal',he:'לייקרס'},POR:{hash:'blazers',star:'4683021',cls:'por',he:'בלייזרס'}};
@@ -258,6 +261,12 @@ async function load(){
 upd.addEventListener('click',e=>{if(e.target.id==='rf')load()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&D&&Date.now()-new Date(D.updated)>5*60000)load()});
 load();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+let deferred=null;const inst=document.getElementById('inst');
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;inst.hidden=false});
+inst.addEventListener('click',async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice;deferred=null;inst.hidden=true});
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+if(!standalone&&/iPhone|iPad/.test(navigator.userAgent)){try{if(!localStorage.getItem('iosHint')){document.getElementById('ios').hidden=false;localStorage.setItem('iosHint','1')}}catch(e){}}
 }
 </script>
 </body>
