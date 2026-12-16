@@ -105,6 +105,7 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}
 button.st{font:inherit;color:inherit;border:0;cursor:pointer;text-align:center;-webkit-tap-highlight-color:transparent}
 .stats button.st{background:color-mix(in srgb,var(--ink) 5%,transparent);border-radius:10px;padding:8px}
 .big3 button.st{background:none;padding:4px 0;border-radius:10px}
+button.st,.th{-webkit-user-select:none;user-select:none;touch-action:manipulation}
 button.gst{background:none;color:inherit;border-radius:10px;padding:2px 6px}
 .th{text-decoration:none;color:var(--mute);font-weight:500;min-height:32px;padding:4px 2px}
 .th:hover{color:var(--ink);text-decoration:underline}
@@ -131,7 +132,7 @@ dialog::backdrop{background:#000a}
 </nav>
 <dialog id="board" aria-labelledby="bt"><div class="bh"><h2 id="bt"></h2><button class="x" id="bx" aria-label="סגירה">✕</button></div><div id="bb"></div></dialog>
 <main id="app"><p class="err">טוען…</p></main>
-<script src="live.js?v=7"></script>
+<script src="live.js?v=8"></script>
 <script>
 {
 const TEAM={LAL:{hash:'lakers',star:'3945274',cls:'lal',he:'לייקרס'},POR:{hash:'blazers',star:'4683021',cls:'por',he:'בלייזרס'}};
@@ -186,7 +187,7 @@ function mvpLine(pid){
 }
 const SN={PTS:'נקודות',REB:'ריבאונדים',AST:'אסיסטים',STL:'חטיפות',BLK:'חסימות','FG%':'אחוז מהשדה','3P%':'אחוז לשלוש','FT%':'אחוז עונשין',MIN:'דקות',
   '3PM':'שלשות למשחק',TO:'איבודים'};
-const canBoard=k=>D.pool&&D.pool.length&&SN[k];
+const canBoard=k=>!!SN[k];
 function seasonStats(pid){
   const P=D.players[pid],s=P.season||{},c=P.career||{},R=(D.ranks||{})[pid]||{};
   const rk=k=>R[k]?`<em class="rk${R[k]<=10&&k!=='TO'?' top':''}">מקום ${R[k]}</em>`:'';
@@ -281,6 +282,7 @@ function openGameBoard(ab,k){
   if(!dlg.open)dlg.showModal();
 }
 function openBoard(k,pid){
+  if(!D.pool||!D.pool.length){document.getElementById('bt').textContent='מובילי הליגה: '+SN[k];document.getElementById('bb').innerHTML='<p>רשימת השחקנים של ESPN לא נטענה הפעם. לחץ על "רענון" למעלה ונסה שוב.</p>';dlg.showModal();return}
   const {list,min}=nbaBoard(D.pool,k);const stars=[TEAM.LAL.star,TEAM.POR.star];
   const me=pid&&list.findIndex(x=>x.id===pid);
   let rows=list.slice(0,10);
@@ -327,7 +329,8 @@ async function load(){
 upd.addEventListener('click',e=>{if(e.target.id==='rf')load()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&D&&Date.now()-new Date(D.updated)>5*60000)load()});
 load();
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').catch(()=>{});
+  let done=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done){done=true;location.reload()}})}
 let deferred=null;const inst=document.getElementById('inst');
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;inst.hidden=false});
 inst.addEventListener('click',async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice;deferred=null;inst.hidden=true});
