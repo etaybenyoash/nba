@@ -105,6 +105,9 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}
 button.st{font:inherit;color:inherit;border:0;cursor:pointer;text-align:center;-webkit-tap-highlight-color:transparent}
 .stats button.st{background:color-mix(in srgb,var(--ink) 5%,transparent);border-radius:10px;padding:8px}
 .big3 button.st{background:none;padding:4px 0;border-radius:10px}
+button.gst{background:none;color:inherit;border-radius:10px;padding:2px 6px}
+.th{text-decoration:none;color:var(--mute);font-weight:500;min-height:32px;padding:4px 2px}
+.th:hover{color:var(--ink);text-decoration:underline}
 button.st:hover,button.st:active{background:color-mix(in srgb,var(--gold) 22%,transparent)}
 .st3{display:block;width:100%;margin-top:8px;padding:10px;border-radius:10px;background:color-mix(in srgb,var(--ink) 5%,transparent);text-align:start!important}
 .lnk{font:inherit;font-weight:700;background:none;border:0;color:inherit;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
@@ -157,6 +160,7 @@ function scoreBlock(g,ab,live){
   <div class="vs">${mid}</div>
   <div class="${w&&!live?'dim':''}"><b>${esc(b.score)}</b><span class="nm">${esc(he(b.abbr))}</span></div></div>`;
 }
+const GN={MIN:'דקות',PTS:'נקודות',REB:'ריבאונדים',AST:'אסיסטים',FG:'קליעות מהשדה','3PT':'שלשות',FT:'קליעות עונשין',STL:'חטיפות',BLK:'חסימות',TO:'איבודים','+/-':'פלוס/מינוס',OREB:'ריבאונד התקפה',DREB:'ריבאונד הגנה',PF:'עבירות'};
 function starLine(ab){
   const det=cur(ab).det,pid=TEAM[ab].star;if(!det)return '';
   const side=det.box.find(x=>x.abbr===ab);
@@ -167,8 +171,9 @@ function starLine(ab){
   if(!r)return `<p style="font-size:17px;margin:0"><b>לא שיחק</b>${inj?` · פציעה: <span class="ltr">${esc(inj.detail||'')}</span> (${esc(inj.status==='Out'?'בחוץ':'ספק')}${inj.ret?', חזרה משוערת '+esc(fmt(inj.ret,{day:'numeric',month:'numeric'})):''})`:''}</p>`;
   if(r.dnp)return `<p><b>${esc(P.he)}</b> לא שיחק <span class="mute">(${esc(r.dnp)})</span></p>`;
   const s=r.s;
-  return `<div class="big">${[['PTS','נק׳'],['REB','ריב׳'],['AST','אס׳']].map(([k,l])=>`<div><b>${esc(s[k])}</b><span>${l}</span></div>`).join('')}
-  <div><b class="ltr" style="font-size:22px;margin-top:8px">${esc(s.FG)}</b><span>מהשדה</span></div><div><b class="ltr" style="font-size:22px;margin-top:8px">${esc(s['3PT'])}</b><span>לשלוש</span></div><div><b class="ltr" style="font-size:22px;margin-top:8px">${esc(s['+/-'])}</b><span>+/-</span></div></div>`;
+  const g=(k,inner)=>`<button class="st gst" data-gstat="${k}" data-team="${ab}" aria-label="דירוג המשחק ב${GN[k]}">${inner}</button>`;
+  return `<div class="big">${[['PTS','נק׳'],['REB','ריב׳'],['AST','אס׳']].map(([k,l])=>g(k,`<b>${esc(s[k])}</b><span>${l}</span>`)).join('')}
+  ${[['FG','מהשדה'],['3PT','לשלוש'],['+/-','+/-']].map(([k,l])=>g(k,`<b class="ltr" style="font-size:22px;margin-top:8px">${esc(s[k])}</b><span>${l}</span>`)).join('')}</div>`;
 }
 function nextRow(g,ab,first){
   const o=them(g,ab);
@@ -219,7 +224,7 @@ function miniStand(){
 function boxTable(det,abbr,pid){
   const side=det.box.find(x=>x.abbr===abbr);if(!side)return '';
   const cols=['MIN','PTS','REB','AST','FG','3PT','FT','STL','BLK','TO','+/-'];
-  return `<div class="scroll"><table class="t"><thead><tr><th>שחקן</th>${cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${side.rows.map(r=>r.dnp?`<tr class="${r.id===pid?'me':''}"><td>${esc(r.name)}</td><td colspan="${cols.length}" class="mute" style="text-align:start">${esc(r.dnp)}</td></tr>`:`<tr class="${r.id===pid?'me':''}"><td>${esc(r.name)}${r.starter?'':' <small class="mute">ספסל</small>'}</td>${cols.map(c=>`<td class="ltr">${esc(r.s[c])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  return `<div class="scroll"><table class="t"><thead><tr><th>שחקן</th>${cols.map(c=>`<th><button class="lnk th" data-gstat="${c}" data-team="${abbr}" aria-label="דירוג המשחק ב${GN[c]}">${c}</button></th>`).join('')}</tr></thead><tbody>${side.rows.map(r=>r.dnp?`<tr class="${r.id===pid?'me':''}"><td>${esc(r.name)}</td><td colspan="${cols.length}" class="mute" style="text-align:start">${esc(r.dnp)}</td></tr>`:`<tr class="${r.id===pid?'me':''}"><td>${esc(r.name)}${r.starter?'':' <small class="mute">ספסל</small>'}</td>${cols.map(c=>`<td class="ltr">${esc(r.s[c])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 function team(ab){
   const T=D.teams[ab],{g,det,live}=cur(ab),pid=TEAM[ab].star,P=D.players[pid];
@@ -260,6 +265,21 @@ function league(){
 }
 
 const dlg=document.getElementById('board');
+// Ranks every player of both teams in one game stat (shooting by shots made, then by percentage).
+function openGameBoard(ab,k){
+  const {g,det,live}=cur(ab);const stars=[TEAM.LAL.star,TEAM.POR.star];
+  const shoot=['FG','3PT','FT'].includes(k);
+  const num=v=>shoot?+String(v).split('-')[0]:parseFloat(v);
+  const pctOf=v=>{const [m,a]=String(v).split('-').map(Number);return a?m/a:-1};
+  const rows=det.box.flatMap(sd=>sd.rows.filter(r=>!r.dnp&&r.s&&r.s[k]!=null&&!isNaN(num(r.s[k]))).map(r=>({...r,t:sd.abbr,v:num(r.s[k]),p:shoot?pctOf(r.s[k]):0})))
+    .sort((a,b)=>b.v-a.v||b.p-a.p);
+  rows.forEach((r,i)=>{r.rank=i&&r.v===rows[i-1].v&&r.p===rows[i-1].p?rows[i-1].rank:i+1});
+  const opp=them(g,ab).abbr;
+  document.getElementById('bt').textContent=`${GN[k]||k}: ${he(ab)} נגד ${he(opp)}`;
+  document.getElementById('bb').innerHTML=`<ol class="list board">${rows.map(r=>`<li class="${stars.includes(r.id)?'me':''}"><span><b class="rn">${r.rank}</b>${esc(r.name)} <small class="mute">${esc(r.t)}</small></span><b class="ltr">${esc(r.s[k])}${shoot&&r.p>=0?` <small class="mute">${Math.round(r.p*100)}%</small>`:''}</b></li>`).join('')||'<li>אין נתונים</li>'}</ol>
+  <p class="mute">${live?'משחק חי, מתעדכן עם הדף. ':''}כל השחקנים ששיחקו בשתי הקבוצות, ${esc(day(g.date))}.${shoot?' לפי מספר הקליעות, ובשוויון לפי האחוז.':''}${k==='TO'||k==='PF'?' מקום 1 = הכי הרבה.':''}</p>`;
+  if(!dlg.open)dlg.showModal();
+}
 function openBoard(k,pid){
   const {list,min}=nbaBoard(D.pool,k);const stars=[TEAM.LAL.star,TEAM.POR.star];
   const me=pid&&list.findIndex(x=>x.id===pid);
@@ -287,6 +307,7 @@ function render(){
 app.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.stat){openBoard(b.dataset.stat,b.dataset.pid);return}
+  if(b.dataset.gstat){openGameBoard(b.dataset.team,b.dataset.gstat);return}
   if(b.dataset.conf){conf=b.dataset.conf;render()}
   if(b.dataset.box){const [t,s]=b.dataset.box.split(':');boxSide[t]=s;render()}
 });
