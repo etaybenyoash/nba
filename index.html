@@ -58,6 +58,7 @@ h3{font-size:17px;margin:0 0 8px;font-weight:700}
 .big div{text-align:center}
 .big b{display:block;font-size:34px;line-height:1;font-weight:800}
 .big span{font-size:13px;color:var(--mute)}
+.big3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.big3 b{font-size:clamp(26px,8vw,34px)}.big3 span{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .band .big span{color:#fff;opacity:.8}
 table.t{width:100%;border-collapse:collapse;font-size:14px}
 .t th{font-weight:500;color:var(--mute);text-align:center;padding:6px 5px;border-bottom:1px solid var(--line);white-space:nowrap}
@@ -156,9 +157,9 @@ function seasonStats(pid){
   const P=D.players[pid],s=P.season||{},c=P.career||{},R=(D.ranks||{})[pid]||{};
   const rk=k=>R[k]?`<em class="rk${R[k]<=10&&k!=='TO'?' top':''}">מקום ${R[k]}</em>`:'';
   const k=[['MIN','דקות'],['FG%','% שדה'],['3P%','% שלוש'],['FT%','% עונשין'],['STL','חטיפות'],['BLK','חסימות'],['TO','איבודים'],['GP','משחקים']];
-  return `<div class="big">${[['PTS','נקודות'],['REB','ריבאונדים'],['AST','אסיסטים']].map(([a,l])=>`<div><b>${esc(s[a]??'–')}</b><span>${l} למשחק</span>${rk(a)}</div>`).join('')}</div>
+  return `<div class="big big3">${[['PTS','נקודות'],['REB','ריבאונדים'],['AST','אסיסטים']].map(([a,l])=>`<div><b>${esc(s[a]??'–')}</b><span>${l}</span>${rk(a)}</div>`).join('')}</div>
   <div class="stats">${k.map(([a,l])=>`<div><b>${esc(s[a]??'–')}</b><span>${l}</span>${rk(a)}<i>קריירה ${esc(c[a]??'–')}</i></div>`).join('')}</div>
-  ${R.n?`<p class="mute" style="margin:8px 0 0">מקום בליגה מתוך ${R.n} השחקנים שעומדים בסף המשחקים${R['3PM']?` · שלשות למשחק: מקום ${R['3PM']}`:''}. באיבודים, מקום 1 = הכי הרבה איבודים.</p>`:''}`;
+  ${R.n?`<p class="mute" style="margin:8px 0 0">ממוצעים למשחק. מקום בליגה מתוך ${R.n} השחקנים שעומדים בסף המשחקים${R['3PM']?` · שלשות למשחק: מקום ${R['3PM']}`:''}. באיבודים, מקום 1 = הכי הרבה איבודים.</p>`:''}`;
 }
 function ranks(pid){
   const out=[];for(const c of D.leaders||[]){const r=c.list.find(x=>x.id===pid);if(r)out.push(`<span class="tag">מקום ${r.rank} בליגה ב${esc(c.he)}</span>`)}
