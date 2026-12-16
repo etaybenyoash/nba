@@ -8,7 +8,7 @@ window.loadNBA = async function (onProgress) {
   let done = 0, total = 0;
   const get = async (u) => {
     total++;
-    try { const r = await fetch(u); if (!r.ok) throw new Error(r.status); return await r.json(); }
+    try { const r = await fetch(u, { cache: 'no-store' }); if (!r.ok) throw new Error(r.status); return await r.json(); }
     finally { done++; onProgress && onProgress(done, total); }
   };
   const safe = async (p, d = null) => { try { return await p; } catch (e) { console.warn(e); return d; } };
@@ -100,9 +100,11 @@ window.loadNBA = async function (onProgress) {
     const tinfo = (scheds[i] || {}).team || {};
     const last = fin[fin.length - 1] || null;
     const injGame = up[0] || last;
-    const [det, inj] = await Promise.all([last ? safe(detail(last.id)) : null, injGame ? safe(injuries(injGame.id, ab), []) : []]);
+    const lv = live[0] || null;
+    const [det, inj, ldet] = await Promise.all([last ? safe(detail(last.id)) : null, injGame ? safe(injuries(injGame.id, ab), []) : [],
+      lv ? safe(detail(lv.id)) : null]);
     data.teams[ab] = { he: cfg.he, name: tinfo.displayName, record: tinfo.recordSummary, standing: tinfo.standingSummary,
-      last, detail: det, live: live[0] || null, next: up.slice(0, 4),
+      last, detail: det, live: lv, liveDetail: ldet, next: up.slice(0, 4),
       form: fin.slice(-10).map(g => ({ id: g.id, date: g.date, sides: g.sides })), injuries: inj || [] };
     data.players[cfg.star] = { team: ab, he: cfg.starName, ...(players[i] || {}) };
   }));

@@ -42,6 +42,7 @@ h3{font-size:17px;margin:0 0 8px;font-weight:700}
 .score .vs{font-size:13px;opacity:.8}
 .dim{opacity:.55}
 .res{display:inline-block;font-weight:800;border-radius:6px;padding:1px 8px;font-size:14px}
+.res.live{background:#ff3b3b;color:#fff}.band .res.live{background:#fff;color:#d11}
 .W{background:var(--win);color:#fff}.L{background:var(--loss);color:#fff}
 .band .res.W{background:#fff;color:#0d7a3e}.band .res.L{background:#fff;color:#c0282d}
 .q{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
@@ -125,14 +126,16 @@ const won=(g,ab)=>+us(g,ab).score>+them(g,ab).score;
 const at=(g,ab)=>us(g,ab).home?'נגד':'ב';
 const yt=(g)=>{const a=g.sides.find(s=>!s.home),h=g.sides.find(s=>s.home);return 'https://www.youtube.com/results?search_query='+encodeURIComponent(`${a.name} vs ${h.name} full game highlights ${usDate(g.date)}`)};
 
-function scoreBlock(g,ab){
+const cur=ab=>{const T=D.teams[ab];return T.live?{g:T.live,det:T.liveDetail||{box:[],videos:[],quarters:[]},live:true}:{g:T.last,det:T.detail||{box:[],videos:[],quarters:[]},live:false}};
+function scoreBlock(g,ab,live){
   const a=us(g,ab),b=them(g,ab),w=won(g,ab);
+  const mid=live?`<span class="res live">● חי</span><br><span class="ltr">${esc(g.status)}</span>`:`<span class="res ${w?'W':'L'}">${w?'ניצחון':'הפסד'}</span><br>${a.home?'בבית':'בחוץ'}`;
   return `<div class="score"><div><b>${esc(a.score)}</b><span class="nm">${esc(he(a.abbr))}</span></div>
-  <div class="vs"><span class="res ${w?'W':'L'}">${w?'ניצחון':'הפסד'}</span><br>${a.home?'בבית':'בחוץ'}</div>
-  <div class="${w?'dim':''}"><b>${esc(b.score)}</b><span class="nm">${esc(he(b.abbr))}</span></div></div>`;
+  <div class="vs">${mid}</div>
+  <div class="${w&&!live?'dim':''}"><b>${esc(b.score)}</b><span class="nm">${esc(he(b.abbr))}</span></div></div>`;
 }
 function starLine(ab){
-  const det=D.teams[ab].detail,pid=TEAM[ab].star;if(!det)return '';
+  const det=cur(ab).det,pid=TEAM[ab].star;if(!det)return '';
   const side=det.box.find(x=>x.abbr===ab);const r=side&&side.rows.find(x=>x.id===pid);
   const P=D.players[pid];
   const inj=(D.teams[ab].injuries||[]).find(i=>i.name&&r===undefined&&P.he&&i.name.split(' ').pop()===(pid==='3945274'?'Doncic':'Avdija'));
@@ -159,13 +162,12 @@ function ranks(pid){
 
 function home(){
   return `<div class="grid">${Object.keys(TEAM).map(ab=>{
-    const T=D.teams[ab],g=T.last,n=T.next[0],P=D.players[TEAM[ab].star];
-    return `<section class="band ${TEAM[ab].cls}"><div class="k">${esc(T.he)} · ${esc(T.record||'')} · משחק אחרון, ${g?esc(day(g.date)):''}</div>
-    ${T.live?`<p><span class="tag">משחק חי: ${T.live.sides.map(x=>esc(he(x.abbr))+' '+esc(x.score)).join(' – ')} · ${esc(T.live.status)}</span></p>`:''}
-    ${g?scoreBlock(g,ab):'<p>אין משחק אחרון</p>'}
+    const T=D.teams[ab],{g,live}=cur(ab),n=T.next[0],P=D.players[TEAM[ab].star];
+    return `<section class="band ${TEAM[ab].cls}"><div class="k">${esc(T.he)} · ${esc(T.record||'')} · ${live?'משחק חי עכשיו':'משחק אחרון, '+(g?esc(day(g.date)):'')}</div>
+    ${g?scoreBlock(g,ab,live):'<p>אין משחק אחרון</p>'}
     <h3 style="margin-top:12px">${esc(P.he)} במשחק</h3>${starLine(ab)}
     ${n?`<p style="margin:14px 0 0"><b>הבא:</b> ${at(n,ab)}${at(n,ab)==='ב'?'':' '}${esc(he(them(n,ab).abbr))}, ${esc(day(n.date))} ${esc(time(n.date))} <span class="cd" style="color:var(--gold)">${esc(until(n.date))}</span></p>`:''}
-    <div class="btns"><a class="btn" href="${esc(yt(g))}" target="_blank" rel="noopener">תקציר ביוטיוב</a><a class="btn ghost" href="#${TEAM[ab].hash}">כל הפרטים</a></div></section>`}).join('')}</div>
+    <div class="btns">${live?`<a class="btn" href="https://www.espn.com/nba/game/_/gameId/${esc(g.id)}" target="_blank" rel="noopener">מעקב חי ב־ESPN</a>`:`<a class="btn" href="${esc(yt(g))}" target="_blank" rel="noopener">תקציר ביוטיוב</a>`}<a class="btn ghost" href="#${TEAM[ab].hash}">כל הפרטים</a></div></section>`}).join('')}</div>
   <h2>לוקה ודני העונה</h2>
   <div class="grid">${Object.keys(TEAM).map(ab=>{const pid=TEAM[ab].star;return `<section class="card" style="--t:${ab==='LAL'?'var(--lal)':'var(--por)'}"><h3>${esc(D.players[pid].he)} <span class="mute">· ${esc(TEAM[ab].he)}</span></h3>${seasonStats(pid)}${ranks(pid)}</section>`}).join('')}</div>
   <h2>איפה הם בטבלה</h2>
@@ -182,15 +184,16 @@ function boxTable(det,abbr,pid){
   return `<div class="scroll"><table class="t"><thead><tr><th>שחקן</th>${cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${side.rows.map(r=>r.dnp?`<tr class="${r.id===pid?'me':''}"><td>${esc(r.name)}</td><td colspan="${cols.length}" class="mute" style="text-align:start">${esc(r.dnp)}</td></tr>`:`<tr class="${r.id===pid?'me':''}"><td>${esc(r.name)}${r.starter?'':' <small class="mute">ספסל</small>'}</td>${cols.map(c=>`<td class="ltr">${esc(r.s[c])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 function team(ab){
-  const T=D.teams[ab],g=T.last,det=T.detail||{box:[],videos:[],quarters:[]},pid=TEAM[ab].star,P=D.players[pid];
+  const T=D.teams[ab],{g,det,live}=cur(ab),pid=TEAM[ab].star,P=D.players[pid];
   const opp=g&&them(g,ab).abbr;const bs=boxSide[ab]||ab;
   const log=(P.log||[]);const mx=Math.max(10,...log.map(x=>+x.s.PTS||0));const avg=log.length?(log.reduce((a,x)=>a+(+x.s.PTS||0),0)/log.length):0;
-  return `${T.live?`<section class="card"><b>🔴 משחק חי:</b> ${T.live.sides.map(s=>esc(he(s.abbr))+' '+esc(s.score)).join(' – ')} · ${esc(T.live.status)}</section>`:''}
-  <section class="band ${TEAM[ab].cls}"><div class="k">משחק אחרון · ${esc(day(g.date))}${g.note?' · '+esc(g.note):''}</div>${scoreBlock(g,ab)}
+  const L=T.last;
+  return `<section class="band ${TEAM[ab].cls}"><div class="k">${live?'משחק חי עכשיו · מתעדכן כל דקה':'משחק אחרון · '+esc(day(g.date))}${g.note?' · '+esc(g.note):''}</div>${scoreBlock(g,ab,live)}
   ${det.quarters.length?`<div class="scroll"><table class="q"><tr><th></th>${det.quarters[0].q.map((_,i)=>`<th>${i<4?'רבע '+(i+1):'הארכה'}</th>`).join('')}</tr>${det.quarters.map(x=>`<tr><td>${esc(he(x.abbr))}</td>${x.q.map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</table></div>`:''}
   ${det.recap?`<p class="recap ltr" dir="ltr"><b>${esc(det.recap.t)}</b>${esc(det.recap.d)}</p>`:''}
-  <div class="btns"><a class="btn" href="${esc(yt(g))}" target="_blank" rel="noopener">▶ תקציר מלא ביוטיוב</a>${det.link?`<a class="btn ghost" href="${esc(det.link)}" target="_blank" rel="noopener">עמוד המשחק ב־ESPN</a>`:''}</div></section>
-  <h2>${esc(P.he)} במשחק האחרון</h2><section class="card">${starLine(ab)}</section>
+  <div class="btns">${live?'':`<a class="btn" href="${esc(yt(g))}" target="_blank" rel="noopener">▶ תקציר מלא ביוטיוב</a>`}${det.link?`<a class="btn ${live?'':'ghost'}" href="${esc(det.link)}" target="_blank" rel="noopener">${live?'מעקב חי ב־ESPN':'עמוד המשחק ב־ESPN'}</a>`:''}</div></section>
+  ${live&&L?`<section class="card" style="margin-top:12px"><b>המשחק האחרון שהסתיים:</b> ${at(L,ab)}${at(L,ab)==='ב'?'':' '}${esc(he(them(L,ab).abbr))}, <span class="res ${won(L,ab)?'W':'L'}">${won(L,ab)?'נ':'ה'}</span> <span class="ltr">${esc(us(L,ab).score)}-${esc(them(L,ab).score)}</span> · ${esc(day(L.date))} <a href="${esc(yt(L))}" target="_blank" rel="noopener">תקציר</a></section>`:''}
+  <h2>${esc(P.he)} ${live?'במשחק עכשיו':'במשחק האחרון'}</h2><section class="card">${starLine(ab)}</section>
   <h2>סטטיסטיקה מהמשחק</h2><section class="card"><div class="seg" role="group">${[ab,opp].map(x=>`<button data-box="${esc(ab)}:${esc(x)}" aria-pressed="${bs===x}">${esc(he(x))}</button>`).join('')}</div>${boxTable(det,bs,pid)}</section>
   ${det.videos.length?`<h2>קליפים מהמשחק</h2><section class="card"><ul class="list">${det.videos.slice(0,8).map(v=>`<li><a href="${esc(v.u)}" target="_blank" rel="noopener" class="ltr">▶ ${esc(v.t)}</a><small>${v.d?esc(v.d)+' שנ׳':''}</small></li>`).join('')}</ul></section>`:''}
   <h2>המשחקים הבאים</h2><section class="card"><ul class="list">${T.next.map((n,i)=>nextRow(n,ab,i===0)).join('')||'<li>אין משחקים מתוכננים</li>'}</ul><p class="mute" style="margin:8px 0 0">שעון ישראל</p></section>
@@ -233,7 +236,7 @@ async function load(){
     const anyLive=Object.values(D.teams).some(t=>t.live);
     upd.innerHTML=`${anyLive?'<b style="color:#ff6b6f">● משחק חי</b> · ':''}עודכן ${esc(fmt(D.updated,{hour:'2-digit',minute:'2-digit'}))} · נתונים חיים מ־ESPN <button id="rf" class="rf">רענון</button>`;
     render();
-    clearTimeout(timer);if(anyLive)timer=setTimeout(load,90000);
+    clearTimeout(timer);if(anyLive)timer=setTimeout(load,60000);
   }catch(e){app.innerHTML=`<p class="err">לא הצלחתי לטעון את הנתונים (${esc(e.message)}).</p>`;upd.innerHTML='<button id="rf" class="rf">נסה שוב</button>'}
   busy=false;
 }
