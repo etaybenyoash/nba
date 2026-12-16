@@ -105,7 +105,7 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}
 <a href="#home">סקירה</a><a href="#lakers">לייקרס · לוקה</a><a href="#blazers">בלייזרס · דני</a><a href="#league">טבלה ומובילים</a>
 </nav>
 <main id="app"><p class="err">טוען…</p></main>
-<script src="live.js"></script>
+<script src="live.js?v=3"></script>
 <script>
 {
 const TEAM={LAL:{hash:'lakers',star:'3945274',cls:'lal',he:'לייקרס'},POR:{hash:'blazers',star:'4683021',cls:'por',he:'בלייזרס'}};
@@ -136,7 +136,9 @@ function scoreBlock(g,ab,live){
 }
 function starLine(ab){
   const det=cur(ab).det,pid=TEAM[ab].star;if(!det)return '';
-  const side=det.box.find(x=>x.abbr===ab);const r=side&&side.rows.find(x=>x.id===pid);
+  const side=det.box.find(x=>x.abbr===ab);
+  if(!side||!side.rows.length)return `<p class="mute" style="margin:0">הנתונים של המשחק עוד לא זמינים, נסה רענון בעוד רגע.</p>`;
+  const r=side.rows.find(x=>x.id===pid);
   const P=D.players[pid];
   const inj=(D.teams[ab].injuries||[]).find(i=>i.name&&r===undefined&&P.he&&i.name.split(' ').pop()===(pid==='3945274'?'Doncic':'Avdija'));
   if(!r)return `<p style="font-size:17px;margin:0"><b>לא שיחק</b>${inj?` · פציעה: <span class="ltr">${esc(inj.detail||'')}</span> (${esc(inj.status==='Out'?'בחוץ':'ספק')}${inj.ret?', חזרה משוערת '+esc(fmt(inj.ret,{day:'numeric',month:'numeric'})):''})`:''}</p>`;
