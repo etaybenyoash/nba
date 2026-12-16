@@ -89,6 +89,8 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}
 .rk{display:block;font-style:normal;font-size:12px;font-weight:700;color:light-dark(var(--lal),var(--gold))}.big .rk{margin-top:4px}.rk.top{background:var(--gold);color:#111;border-radius:99px;padding:0 6px;display:inline-block}
 .stats i{display:block;font-style:normal;font-size:11px;color:var(--mute)}
 .tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:color-mix(in srgb,var(--gold) 35%,transparent)}
+.mvp{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin-top:12px;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--gold) 22%,transparent)}.mvp>span{font-weight:800}.mvp small{color:var(--mute);font-size:13px}
+.mvpme{font-weight:800;color:light-dark(var(--lal),var(--gold))}
 .inj .Out{color:var(--loss);font-weight:700}
 .lead{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
 .lead ol{margin:0;padding:0;list-style:none}
@@ -107,7 +109,7 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}
 <a href="#home">סקירה</a><a href="#lakers">לייקרס · לוקה</a><a href="#blazers">בלייזרס · דני</a><a href="#league">טבלה ומובילים</a>
 </nav>
 <main id="app"><p class="err">טוען…</p></main>
-<script src="live.js?v=4"></script>
+<script src="live.js?v=5"></script>
 <script>
 {
 const TEAM={LAL:{hash:'lakers',star:'3945274',cls:'lal',he:'לייקרס'},POR:{hash:'blazers',star:'4683021',cls:'por',he:'בלייזרס'}};
@@ -153,12 +155,18 @@ function nextRow(g,ab,first){
   const o=them(g,ab);
   return `<li><div><b>${at(g,ab)}${at(g,ab)==='ב'?esc(he(o.abbr)):' '+esc(he(o.abbr))}</b>${g.note?` <span class="tag">${esc(g.note)}</span>`:''}<br><small>${esc(day(g.date))} · ${esc(time(g.date))}${g.tv.length?' · '+esc(g.tv.slice(0,2).join(', ')):''}</small></div>${first?`<span class="cd">${esc(until(g.date))}</span>`:''}</li>`;
 }
+const pct=p=>p<0.01?'פחות מ־1%':Math.round(p*100)+'%';
+function mvpLine(pid){
+  const M=D.mvp;if(!M)return '';const r=M.list.find(x=>x.id===pid);
+  return `<div class="mvp"><b>מרוץ ה־MVP</b><span>${r?`מקום ${r.rank} מתוך ${M.n}`:'לא ברשימת המועמדים'}</span>${r?`<small>יחס <span class="ltr">${esc(r.odds)}</span> · סיכוי משתמע ${pct(r.p)}</small>`:''}</div>`;
+}
 function seasonStats(pid){
   const P=D.players[pid],s=P.season||{},c=P.career||{},R=(D.ranks||{})[pid]||{};
   const rk=k=>R[k]?`<em class="rk${R[k]<=10&&k!=='TO'?' top':''}">מקום ${R[k]}</em>`:'';
   const k=[['MIN','דקות'],['FG%','% שדה'],['3P%','% שלוש'],['FT%','% עונשין'],['STL','חטיפות'],['BLK','חסימות'],['TO','איבודים'],['GP','משחקים']];
   return `<div class="big big3">${[['PTS','נקודות'],['REB','ריבאונדים'],['AST','אסיסטים']].map(([a,l])=>`<div><b>${esc(s[a]??'–')}</b><span>${l}</span>${rk(a)}</div>`).join('')}</div>
   <div class="stats">${k.map(([a,l])=>`<div><b>${esc(s[a]??'–')}</b><span>${l}</span>${rk(a)}<i>קריירה ${esc(c[a]??'–')}</i></div>`).join('')}</div>
+  ${mvpLine(pid)}
   ${R.n?`<p class="mute" style="margin:8px 0 0">ממוצעים למשחק. מקום בליגה מתוך ${R.n} השחקנים שעומדים בסף המשחקים${R['3PM']?` · שלשות למשחק: מקום ${R['3PM']}`:''}. באיבודים, מקום 1 = הכי הרבה איבודים.</p>`:''}`;
 }
 function ranks(pid){
@@ -216,6 +224,7 @@ function league(){
   return `<h2>טבלה</h2><section class="card"><div class="seg" role="group">${['מערב','מזרח'].map(n=>`<button data-conf="${n}" aria-pressed="${n===conf}">${n}</button>`).join('')}</div>
   <div class="scroll"><table class="t"><thead><tr><th>#</th><th>קבוצה</th><th>נ</th><th>ה</th><th>%</th><th>פער</th><th>רצף</th><th>10 אחר׳</th><th>הפרש</th></tr></thead><tbody>${c.rows.map(r=>`<tr class="${TEAM[r.abbr]?'us':''} ${r.seed===6||r.seed===10?'cut':''}"><td>${r.seed}</td><td>${esc(he(r.abbr))}</td><td>${esc(r.w)}</td><td>${esc(r.l)}</td><td class="ltr">${esc(r.pct)}</td><td>${esc(r.gb)}</td><td class="ltr">${esc(r.strk)}</td><td class="ltr">${esc(r.l10)}</td><td class="ltr">${esc(r.diff)}</td></tr>`).join('')}</tbody></table></div>
   <p class="mute" style="margin:8px 0 0">1–6 ישירות לפלייאוף · 7–10 פליי־אין (הקווים המקווקווים)</p></section>
+  ${D.mvp?`<h2>מרוץ ה־MVP</h2><section class="card"><ol class="list">${D.mvp.list.map(r=>`<li class="${r.id===TEAM.LAL.star||r.id===TEAM.POR.star?'mvpme':''}"><span>${r.rank}. ${esc(r.name)}</span><small><span class="ltr">${esc(r.odds)}</span> · ${pct(r.p)}</small></li>`).join('')}</ol><p class="mute" style="margin:8px 0 0">לפי יחסי ההימורים של ${esc(D.mvp.book||'סוכנות ההימורים')} שמפורסמים ב־ESPN, לא דירוג רשמי. ${D.mvp.n} מועמדים.</p></section>`:''}
   <h2>מובילי הליגה</h2><div class="lead">${(D.leaders||[]).map(cat=>`<section class="card"><h3>${esc(cat.he)}</h3><ol>${cat.list.slice(0,5).map(l=>`<li class="${l.id===TEAM.LAL.star||l.id===TEAM.POR.star?'me':''}"><span>${l.rank}. ${esc(l.name)} <small class="mute">${esc(l.team)}</small></span><b class="ltr">${esc(l.v)}</b></li>`).join('')}${[TEAM.LAL.star,TEAM.POR.star].map(id=>{const l=cat.list.find(x=>x.id===id);return l&&l.rank>5?`<li class="me"><span>${l.rank}. ${esc(l.name)}</span><b class="ltr">${esc(l.v)}</b></li>`:''}).join('')}</ol></section>`).join('')||'<p class="mute">אין נתונים כרגע</p>'}</div>`;
 }
 

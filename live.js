@@ -31,11 +31,12 @@ window.loadNBA = async function (onProgress) {
   const ymd = d => d.getUTCFullYear() + String(d.getUTCMonth() + 1).padStart(2, '0') + String(d.getUTCDate()).padStart(2, '0');
   const days = []; for (let i = -WINDOW; i <= WINDOW; i++) days.push(ymd(new Date(Date.now() + i * 864e5)));
 
-  const [boards, scheds, standingsRaw, leadersRaw, byAthlete, players] = await Promise.all([
+  const [boards, scheds, standingsRaw, leadersRaw, futures, byAthlete, players] = await Promise.all([
     Promise.all(days.map(d => safe(get(`${S}/scoreboard?dates=${d}`), {}))),
     Promise.all(Object.values(TEAMS).map(t => safe(get(`${S}/teams/${t.slug}/schedule`), {}))),
     safe(get('https://site.api.espn.com/apis/v2/sports/basketball/nba/standings')),
     safe(get('https://site.api.espn.com/apis/site/v3/sports/basketball/nba/leaders')),
+    safe(get(`https://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/seasons/${new Date().getMonth() >= 7 ? new Date().getFullYear() + 1 : new Date().getFullYear()}/futures?lang=en&region=us&limit=100`)),
     safe(get(`${W}/statistics/byathlete?isqualified=true&limit=1000&sort=offensive.avgPoints%3Adesc&seasontype=2`)),
     Promise.all(Object.values(TEAMS).map(t => safe(player(t.star), {}))),
   ]);
@@ -125,6 +126,19 @@ window.loadNBA = async function (onProgress) {
   data.leaders = CATS.filter(([k]) => cats[k]).map(([k, he]) => ({ key: k, he,
     list: cats[k].leaders.map((l, i) => ({ rank: i + 1, name: l.athlete.displayName, id: l.athlete.id,
       team: (l.team || l.athlete.team || {}).abbreviation, v: l.displayValue })) }));
+  // MVP race from the betting odds ESPN publishes (lower odds = higher place; equal odds share a place).
+  data.mvp = null;
+  const mvpF = ((futures || {}).items || []).find(f => /Regular Season MVP/i.test(f.name || ''));
+  const book = mvpF && (mvpF.futures || [])[0];
+  if (book && book.books && book.books.length) {
+    const prob = v => { v = parseInt(v, 10); return v > 0 ? 100 / (v + 100) : -v / (-v + 100); };
+    const rows = book.books.map(b => ({ id: ((b.athlete || {}).$ref || '').match(/athletes\/(\d+)/)?.[1], odds: b.value, p: prob(b.value),
+      ref: ((b.athlete || {}).$ref || '').replace('http://', 'https://') })).filter(r => r.id && !isNaN(r.p)).sort((a, b) => b.p - a.p);
+    rows.forEach(r => { r.rank = 1 + rows.filter(x => x.p > r.p).length; });
+    const want = rows.filter((r, i) => i < 5 || Object.values(TEAMS).some(t => t.star === r.id));
+    await Promise.all(want.map(async r => { const a = await safe(get(r.ref)); r.name = a ? a.displayName : r.id; }));
+    data.mvp = { n: rows.length, book: (book.provider || {}).name, list: want.map(({ ref, ...r }) => r) };
+  }
   // League rank of each star in every stat, among qualified players (1 = best; for TO, 1 = most).
   const RK = { PTS: 'offensive.avgPoints', REB: 'general.avgRebounds', AST: 'offensive.avgAssists', STL: 'defensive.avgSteals',
     BLK: 'defensive.avgBlocks', 'FG%': 'offensive.fieldGoalPct', '3P%': 'offensive.threePointFieldGoalPct',
